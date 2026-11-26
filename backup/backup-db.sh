@@ -63,9 +63,18 @@ docker compose exec -T "$DB_SERVICE" pg_restore --list < "$TMP" > /dev/null
 mv "$TMP" "$BACKUP_DIR/daily/$NAME"
 log "Dump OK, $(du -h "$BACKUP_DIR/daily/$NAME" | cut -f1)"
 
-# Weekly and monthly sets are hard links, they cost no extra space
-[[ $(date +%u) == 7 ]] && ln -f "$BACKUP_DIR/daily/$NAME" "$BACKUP_DIR/weekly/$NAME"
-[[ $(date +%d) == 01 ]] && ln -f "$BACKUP_DIR/daily/$NAME" "$BACKUP_DIR/monthly/$NAME"
+# Weekly and monthly sets are hard links, they cost no extra space.
+# latest.dump in each folder is a relative symlink to its newest dump.
+link_latest() { ln -sfn "$NAME" "$BACKUP_DIR/$1/latest.dump"; }
+link_latest daily
+if [[ $(date +%u) == 7 ]]; then
+    ln -f "$BACKUP_DIR/daily/$NAME" "$BACKUP_DIR/weekly/$NAME"
+    link_latest weekly
+fi
+if [[ $(date +%d) == 01 ]]; then
+    ln -f "$BACKUP_DIR/daily/$NAME" "$BACKUP_DIR/monthly/$NAME"
+    link_latest monthly
+fi
 
 # Only reached after a successful dump, so a run of failures never empties a folder
 find "$BACKUP_DIR/daily" -name 'wger-*.dump' -mtime +"$DAILY_DAYS" -print -delete
