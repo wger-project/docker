@@ -30,6 +30,16 @@ It is recommended to regularly pull the latest version of this repository
 (`git pull`), since sometimes new configurations, environmental variables or
 service files are added.
 
+## Troubleshooting
+
+### `config/nginx.conf` is a directory
+
+Run Docker Compose from the root of a full repository checkout, rather than
+from a copy of the Compose file alone. The production stack mounts
+`config/nginx.conf` as a file. If the file is missing, Compose can create a
+directory at the mount source instead. Compare the path with a clean checkout
+before retrying, and preserve any local configuration.
+
 ## Contact
 
 Feel free to contact us if you found this useful or if there was something that
